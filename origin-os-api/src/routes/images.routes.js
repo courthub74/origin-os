@@ -21,7 +21,9 @@ router.post("/generate", requireAuth, async (req, res) => {
 
   try {
     if (!process.env.OPENAI_API_KEY) {
-      return res.status(500).json({ error: "OPENAI_API_KEY is not set on the server." });
+      return res
+        .status(500)
+        .json({ error: "OPENAI_API_KEY is not set on the server." });
     }
 
     const { prompt, size = "1024x1024", format = "png", artworkId } = req.body;
@@ -50,10 +52,10 @@ router.post("/generate", requireAuth, async (req, res) => {
           generationError: "",
           generationStartedAt: null,
           generationCompletedAt: null,
-          updatedAt: new Date()
-        }
+          updatedAt: new Date(),
+        },
       },
-      { new: true }
+      { new: true },
     );
 
     if (!artwork) {
@@ -64,7 +66,7 @@ router.post("/generate", requireAuth, async (req, res) => {
     res.status(202).json({
       ok: true,
       artworkId: artwork._id,
-      status: "queued"
+      status: "queued",
     });
 
     // continue in background
@@ -75,17 +77,17 @@ router.post("/generate", requireAuth, async (req, res) => {
             status: "generating",
             generationStartedAt: new Date(),
             generationError: "",
-            updatedAt: new Date()
-          }
+            updatedAt: new Date(),
+          },
         });
 
         const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
         const result = await openai.images.generate({
-          model: "gpt-image-1",
+          model: "gpt-image-2.6-flare",
           prompt: prompt.trim(),
           size,
-          output_format: format
+          output_format: format,
         });
 
         const img = result.data?.[0];
@@ -97,9 +99,11 @@ router.post("/generate", requireAuth, async (req, res) => {
         const buffer = Buffer.from(base64, "base64");
 
         const mimeType =
-          format === "jpeg" ? "image/jpeg" :
-          format === "webp" ? "image/webp" :
-          "image/png";
+          format === "jpeg"
+            ? "image/jpeg"
+            : format === "webp"
+              ? "image/webp"
+              : "image/png";
 
         const bucket = getBucket();
         const filename = `origin_${Date.now()}.${format}`;
@@ -109,8 +113,8 @@ router.post("/generate", requireAuth, async (req, res) => {
           metadata: {
             userId: userIdRaw,
             prompt: prompt.trim(),
-            size
-          }
+            size,
+          },
         });
 
         uploadStream.on("error", async (err) => {
@@ -119,8 +123,8 @@ router.post("/generate", requireAuth, async (req, res) => {
             $set: {
               status: "failed",
               generationError: "Failed to store image",
-              updatedAt: new Date()
-            }
+              updatedAt: new Date(),
+            },
           });
         });
 
@@ -138,9 +142,9 @@ router.post("/generate", requireAuth, async (req, res) => {
                   imageFilename: filename,
                   generationCompletedAt: new Date(),
                   generationError: "",
-                  updatedAt: new Date()
-                }
-              }
+                  updatedAt: new Date(),
+                },
+              },
             );
           } catch (e) {
             console.error("Image metadata save error:", e);
@@ -148,8 +152,8 @@ router.post("/generate", requireAuth, async (req, res) => {
               $set: {
                 status: "failed",
                 generationError: e.message || "Failed to save image metadata",
-                updatedAt: new Date()
-              }
+                updatedAt: new Date(),
+              },
             });
           }
         });
@@ -161,14 +165,16 @@ router.post("/generate", requireAuth, async (req, res) => {
           $set: {
             status: "failed",
             generationError: err.message || "Image generation failed.",
-            updatedAt: new Date()
-          }
+            updatedAt: new Date(),
+          },
         });
       }
     });
   } catch (err) {
     console.error("Image generate error:", err);
-    return res.status(500).json({ error: err.message || "Image generation failed." });
+    return res
+      .status(500)
+      .json({ error: err.message || "Image generation failed." });
   }
 });
 
@@ -191,7 +197,9 @@ router.get("/:fileId", requireAuth, async (req, res) => {
 
     // ownership check (because you stored metadata.userId as string)
     if (String(f.metadata?.userId) !== String(req.user.sub)) {
-      return res.status(403).json({ error: "Not authorized to access this image" });
+      return res
+        .status(403)
+        .json({ error: "Not authorized to access this image" });
     }
 
     res.set("Content-Type", f.contentType || "image/png");
@@ -204,6 +212,5 @@ router.get("/:fileId", requireAuth, async (req, res) => {
     return res.status(500).json({ error: "Failed to fetch image" });
   }
 });
-
 
 export default router;

@@ -365,6 +365,12 @@ document.addEventListener("DOMContentLoaded", () => {
         Array.isArray(artwork.tags) ? artwork.tags.join(", ") : "",
       );
 
+      updateGenerationStatus(artwork.status);
+
+      if (artwork.status === "generated" && artwork.imageFileId) {
+        await renderGeneratedImage(artwork);
+      }
+
       if (artwork.promptCompiled) {
         document
           .getElementById("compiledPromptField")
