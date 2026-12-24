@@ -1,3 +1,4 @@
+// IMPORTS
 import express from "express";
 import OpenAI from "openai";
 import mongoose from "mongoose";
@@ -6,6 +7,7 @@ import { GridFSBucket } from "mongodb";
 import Artwork from "../modules/artworks/Artwork.js";
 import { requireAuth } from "../core/middleware/auth.js";
 
+// Setup the router
 const router = express.Router();
 
 // Helpers
@@ -17,32 +19,40 @@ function getBucket() {
 
 // POST ROUTE: /api/images/generate
 router.post("/generate", requireAuth, async (req, res) => {
+  // Debugging: log the authenticated user
   console.log("TOP DEBUG req.user =", req.user);
 
   try {
+    // If there is no OpenAI API Key return 500 error in the json response
     if (!process.env.OPENAI_API_KEY) {
       return res
         .status(500)
         .json({ error: "OPENAI_API_KEY is not set on the server." });
     }
 
+    // Validate the request body
     const { prompt, size = "1024x1024", format = "png", artworkId } = req.body;
 
+    // Validate prompt length
     if (!prompt || typeof prompt !== "string" || prompt.trim().length < 10) {
       return res.status(400).json({ error: "Prompt is missing or too short." });
     }
 
+    // Extract the authenticated user ID
     const userIdRaw = req.user?.sub;
     if (!userIdRaw) {
       return res.status(401).json({ error: "Auth user id missing" });
     }
 
+    // If there is no artwork return 400
     if (!artworkId) {
       return res.status(400).json({ error: "artworkId is required" });
     }
 
+    // Store the userID in a variable to validate the ownership of the artwork
     const userId = new mongoose.Types.ObjectId(userIdRaw);
 
+    // Update the artwork status to "queued" and reset generation fields
     const artwork = await Artwork.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(artworkId), userId },
       {
@@ -58,6 +68,7 @@ router.post("/generate", requireAuth, async (req, res) => {
       { new: true },
     );
 
+    // If the artwork is not found, return a 404 error Not found
     if (!artwork) {
       return res.status(404).json({ error: "Artwork not found for this user" });
     }
@@ -81,6 +92,7 @@ router.post("/generate", requireAuth, async (req, res) => {
           },
         });
 
+        // Initialize OpenAI client using the server API key.
         const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
         const result = await openai.images.generate({
