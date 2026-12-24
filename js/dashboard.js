@@ -3,7 +3,6 @@
 window.__DASH_LOADED = true;
 
 document.addEventListener("DOMContentLoaded", async () => {
-  
   // Dashboard load test
   // console.log("✅ dashboard DOMContentLoaded fired");
   // console.log(
@@ -80,7 +79,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     panel.removeAttribute("hidden");
 
     const kickerEl = document.getElementById("nextActionKicker");
-    if (kickerEl) kickerEl.textContent = next.type === "continue" ? "Up next" : "Next";
+    if (kickerEl)
+      kickerEl.textContent = next.type === "continue" ? "Up next" : "Next";
 
     const titleEl = document.getElementById("nextActionTitle");
     if (titleEl) titleEl.textContent = next.title || "Untitled";
@@ -94,13 +94,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     const primary = document.getElementById("nextActionBtn");
     if (primary) {
       setBtnWithDot(primary, next.primaryCta?.label || "Continue");
-      primary.onclick = () => navTo(next.primaryCta?.go || "create.html", next.workId);
+      primary.onclick = () =>
+        navTo(next.primaryCta?.go || "create.html", next.workId);
     }
 
     const secondary = document.getElementById("nextActionAltBtn");
     if (secondary) {
       secondary.textContent = next.secondaryCta?.label || "Assign Collection";
-      secondary.onclick = () => navTo(next.secondaryCta?.go || "collections.html", next.workId);
+      secondary.onclick = () =>
+        navTo(next.secondaryCta?.go || "collections.html", next.workId);
     }
   }
 
@@ -140,7 +142,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       `;
       row
         .querySelector("button")
-        ?.addEventListener("click", () => navTo(it.cta?.go || "create.html", it.workId));
+        ?.addEventListener("click", () =>
+          navTo(it.cta?.go || "create.html", it.workId),
+        );
       list.appendChild(row);
     }
   }
@@ -179,7 +183,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const quickActionsPanel = document.getElementById("quickActionsPanel");
   const recentActivityPanel = document.getElementById("recentActivityPanel");
-  const emptyQuickActionsSlot = document.getElementById("emptyQuickActionsSlot");
+  const emptyQuickActionsSlot = document.getElementById(
+    "emptyQuickActionsSlot",
+  );
 
   // console.log("[Dashboard] emptyWorks?", !!emptyWorks, "activeWorks?", !!activeWorks);
 
@@ -198,7 +204,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const res = await fetch(`${API_BASE}/dashboard`, {
       headers: { Authorization: `Bearer ${token}` },
-      credentials: "include"
+      credentials: "include",
     });
 
     const data = await res.json();
@@ -302,14 +308,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   ========================= */
 
   const activityModal = document.getElementById("activityModal");
-  const activityModalBackdrop = document.getElementById("activityModalBackdrop");
+  const activityModalBackdrop = document.getElementById(
+    "activityModalBackdrop",
+  );
   const activityModalClose = document.getElementById("activityModalClose");
   const activityModalCancel = document.getElementById("activityModalCancel");
   const activityModalEdit = document.getElementById("activityModalEdit");
 
   const activityModalMedia = document.getElementById("activityModalMedia");
   const activityModalTitle = document.getElementById("activityModalTitle");
-  const activityModalSubtitle = document.getElementById("activityModalSubtitle");
+  const activityModalSubtitle = document.getElementById(
+    "activityModalSubtitle",
+  );
   const activityModalPill = document.getElementById("activityModalPill");
 
   let activeRecentWork = null;
@@ -342,9 +352,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       const res = await fetch(`${API_BASE}/api/images/${item.imageFileId}`, {
         headers: {
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        credentials: "include"
+        credentials: "include",
       });
 
       if (!res.ok) {
@@ -379,7 +389,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     if (activityModalSubtitle) {
-      activityModalSubtitle.textContent = item.subtitle || "Recently generated artwork.";
+      activityModalSubtitle.textContent =
+        item.subtitle || "Recently generated artwork.";
     }
 
     if (activityModalPill) {
@@ -437,27 +448,32 @@ document.addEventListener("DOMContentLoaded", async () => {
     activityModalBackdrop?.addEventListener("click", closeActivityModal);
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && activityModal && !activityModal.classList.contains("hidden")) {
+      if (
+        e.key === "Escape" &&
+        activityModal &&
+        !activityModal.classList.contains("hidden")
+      ) {
         closeActivityModal();
       }
     });
 
-    document.getElementById("recentActivityList")?.addEventListener("click", (e) => {
-      const row = e.target.closest(".item");
-      if (!row) return;
+    // Handle clicks on recent activity items to open the modal (Revising this to use event delegation for better performance)
+    // document.getElementById("recentActivityList")?.addEventListener("click", (e) => {
+    //   const row = e.target.closest(".item");
+    //   if (!row) return;
 
-      const item = {
-        workId: row.dataset.workId || "",
-        imageFileId: row.dataset.imageFileId || "",
-        thumbUrl: row.dataset.thumbUrl || "",
-        originalUrl: row.dataset.originalUrl || "",
-        title: row.querySelector(".name")?.textContent?.replace(/[“”"]/g, "") || "Untitled",
-        subtitle: row.querySelector(".sub")?.textContent || "",
-        type: row.querySelector(".tag")?.textContent || "Generated"
-      };
+    //   const item = {
+    //     workId: row.dataset.workId || "",
+    //     imageFileId: row.dataset.imageFileId || "",
+    //     thumbUrl: row.dataset.thumbUrl || "",
+    //     originalUrl: row.dataset.originalUrl || "",
+    //     title: row.querySelector(".name")?.textContent?.replace(/[“”"]/g, "") || "Untitled",
+    //     subtitle: row.querySelector(".sub")?.textContent || "",
+    //     type: row.querySelector(".tag")?.textContent || "Generated"
+    //   };
 
-      openActivityModal(item);
-    });
+    //   openActivityModal(item);
+    // });
 
     activityModalEdit?.addEventListener("click", () => {
       if (!activeRecentWork?.workId) return;
@@ -483,6 +499,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="tag">—</div>
         </div>
       `;
+
       return;
     }
 
@@ -502,6 +519,32 @@ document.addEventListener("DOMContentLoaded", async () => {
         </div>
         <div class="tag">${it.type || ""}</div>
       `;
+
+      row.setAttribute("role", "button");
+      row.setAttribute("tabindex", "0");
+      row.setAttribute(
+        "aria-label",
+        `Open ${it.title || "Untitled"} artwork preview`,
+      );
+
+      const openRow = () => {
+        openActivityModal({
+          ...it,
+          workId: it.workId || "",
+          title: it.title || "Untitled",
+          subtitle: it.subtitle || "",
+          type: it.type || "Generated",
+        });
+      };
+
+      row.addEventListener("click", openRow);
+
+      row.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openRow();
+        }
+      });
 
       list.appendChild(row);
     }
