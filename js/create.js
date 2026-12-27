@@ -183,6 +183,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const artwork = await fetchArtworkById(id);
       const status = artwork?.status;
 
+      setArtworkStatus(artwork.status);
+      setWorkspaceTitle(artwork.title);
+
       updateGenerationStatus(status);
 
       if (status === "generated") {
@@ -220,7 +223,10 @@ document.addEventListener("DOMContentLoaded", () => {
       block: "start",
     });
 
-    const id = await createDraftIfNeeded();
+    // const id = await createDraftIfNeeded();
+    const artwork = await saveDraft();
+    const id = artwork._id;
+
     console.log("CLIENT DEBUG artworkId =", id);
 
     const res = await authFetch(`${API_BASE}/api/images/generate`, {
@@ -261,7 +267,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const saveBtn = document.getElementById("saveDraftBtn");
   const previewBtn = document.getElementById("previewBtn");
-  const pill = document.querySelector(".topRight .pill"); // "Draft · Unsaved"
+
+  const pill = document.getElementById("workspaceStatus");
+  const workspaceTitle = document.getElementById("workspaceTitle");
+  const artworkStatusEl = document.getElementById("artworkStatus");
+
+  // Workspace state
+  let currentArtworkStatus = "draft";
+  let currentSaveState = "Unsaved";
 
   // We'll store current draft id here
   // let artworkId = localStorage.getItem("origin_current_artwork_id") || null;
@@ -280,8 +293,47 @@ document.addEventListener("DOMContentLoaded", () => {
     return localStorage.getItem("origin_access");
   }
 
-  function setPill(text) {
-    if (pill) pill.textContent = text;
+  // Format the artwork lifecycle status for display
+  function formatArtworkStatus(status) {
+    const value = status || "draft";
+
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  }
+
+  // Synchronize workspace status indicators
+  function renderWorkspaceState() {
+    const status = formatArtworkStatus(currentArtworkStatus);
+
+    if (pill) {
+      pill.textContent = `${status} · ${currentSaveState}`;
+    }
+
+    if (artworkStatusEl) {
+      artworkStatusEl.textContent = status;
+    }
+  }
+
+  // Update the artwork lifecycle state
+  function setArtworkStatus(status) {
+    currentArtworkStatus = status || "draft";
+    renderWorkspaceState();
+  }
+
+  // Update the workspace save state
+  function setSaveState(state) {
+    currentSaveState = state;
+    renderWorkspaceState();
+  }
+
+  // Update the workspace heading
+  function setWorkspaceTitle(title) {
+    const displayTitle = title?.trim() || "Untitled";
+
+    if (workspaceTitle) {
+      workspaceTitle.textContent = displayTitle;
+    }
+
+    document.title = `Origin OS — ${displayTitle}`;
   }
 
   // GET FORM DATA FROM INPUTS
@@ -334,11 +386,14 @@ document.addEventListener("DOMContentLoaded", () => {
   async function loadExistingArtwork() {
     if (!artworkId) return;
 
-    setPill("Draft · Loading…");
+    setSaveState("Loading…");
 
     try {
       const artwork = await fetchArtworkById(artworkId);
       const builder = artwork.promptBuilder || {};
+
+      setArtworkStatus(artwork.status);
+      setWorkspaceTitle(artwork.title);
 
       setFieldValue("output", artwork.output || "square");
 
@@ -379,10 +434,10 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("compiledPrompt")?.classList.add("show");
       }
 
-      setPill("Draft · Saved");
+      setSaveState("Saved");
     } catch (error) {
       console.error("Failed to load artwork:", error);
-      setPill("Draft · Load failed");
+      setSaveState("Load failed");
     }
   }
 
@@ -440,7 +495,7 @@ document.addEventListener("DOMContentLoaded", () => {
   ////////////////////////////////////////////////////////
   ////////////////////////////////////////////////////////
   async function saveDraft() {
-    setPill("Draft · Saving…");
+    setSaveState("Saving…");
 
     const id = await createDraftIfNeeded();
 
@@ -457,17 +512,21 @@ document.addEventListener("DOMContentLoaded", () => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Failed to save draft");
 
-    setPill("Draft · Saved");
+    setArtworkStatus(data.artwork.status);
+    setWorkspaceTitle(data.artwork.title);
+    setSaveState("Saved");
+
     return data.artwork;
   }
 
   // Hooks
+  // Save Button error handling: If saveDraft() fails, it logs the error, sets the save state to "Unsaved", and alerts the user with the error message or a generic "Save failed" message.
   saveBtn?.addEventListener("click", async () => {
     try {
       await saveDraft();
     } catch (e) {
       console.warn(e);
-      setPill("Draft · Unsaved");
+      setSaveState("Unsaved");
       alert(e.message || "Save failed");
     }
   });
@@ -509,8 +568,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const el = document.getElementById(id);
     if (!el) return;
 
-    el.addEventListener("input", () => setPill("Draft · Unsaved"));
-    el.addEventListener("change", () => setPill("Draft · Unsaved"));
+    el.addEventListener("input", () => setSaveState("Unsaved"));
+    el.addEventListener("change", () => setSaveState("Unsaved"));
   });
 
   // Load existing artwork if we have an ID

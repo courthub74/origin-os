@@ -145,13 +145,13 @@
             </button>
             <div class="crumbs">
               <div class="kicker">Artwork</div>
-              <div class="title">New Artwork</div>
+              <div class="title" id="workspaceTitle">New Artwork</div>
             </div>
           </div>
 
           <div class="topRight">
             <!-- This will respond to draft status -->
-            <span class="pill">Draft · Unsaved</span>
+            <span class="pill" id="workspaceStatus">Draft · Unsaved</span>
             <!-- <button class="btn" onclick="alert('Open help / shortcuts');">Help</button> -->
           </div>
         </header>
@@ -162,7 +162,7 @@
             <section class="panel">
               <div class="head">
                 <h2>Prompt Workspace</h2>
-                <span class="pill">Draft</span>
+                <span class="pill" id="artworkStatus">Draft</span>
               </div>
               <!-- ------------------------------------------------------------------ -->
               <!-- ------------------------------------------------------------------ -->
@@ -387,7 +387,7 @@
 
                   <div class="meta-actions">
                     <button class="btn" type="button" id="saveDraftBtn">
-                      Save Draft
+                      Save Changes
                     </button>
                     <button class="btn" type="button" id="previewBtn">
                       Preview
